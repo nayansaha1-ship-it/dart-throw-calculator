@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dart throw calculator</title>
+<meta name="claude:search" content="A dart angle calculator. Enter the dart's weight, barrel width and flight size, the distance, throwing speed, heights and wind, and it shows the release angle, how far above and beside the target to point, and an animated side view of the flight to a dartboard. A tilt guide uses the phone's gyro sensor to show when it is held at the right angle. Dartboard green, red and cream. Also known as a trajectory or projectile motion calculator.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0d5238">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--top:#0d5238;--cream:#f7e7c4;--red:#c8202f;--bg:light-dark(#f7e7c4,#1b1a18);--ink:light-dark(#17181a,#f7e7c4);--field:light-dark(#fffaf0,#2c2a26);--line:light-dark(#8a7a58,#8d8169);--hot:light-dark(#c8202f,#ff8078)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Gabarito,"Trebuchet MS",sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h2{font-size:24px;line-height:1.1}
+.in{max-width:1080px;margin:auto;padding-inline:max(16px,4vw)}
+button,input{font:inherit;color:inherit}button{cursor:pointer;min-height:44px}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+small{font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.sky,#bar{background:var(--top);color:var(--cream)}h1{font-size:20px;padding-top:16px}
+#bar{position:sticky;top:0;z-index:2;padding-block:6px 10px}
+#bar .in{display:flex;align-items:center;gap:16px}
+#ang{font-weight:700;font-size:clamp(60px,15vw,92px);line-height:.95;flex:none;font-variant-numeric:tabular-nums}
+#say{line-height:1.35;max-width:42ch}
+.pick{display:flex;gap:8px;flex-wrap:wrap;padding-bottom:8px}
+.pick button{background:none;border:2px solid var(--cream);border-radius:8px;padding:4px 14px}
+.pick button[aria-pressed=true]{background:var(--cream);color:var(--top)}.sky :focus-visible{outline-color:var(--cream)}
+#throw{background:var(--red);border-color:var(--red);color:#fff;margin-left:auto}
+.pick button:disabled{opacity:.4;cursor:default}
+#scene{display:block;width:100%;height:clamp(250px,38vw,380px)}
+#scene text{font:700 16px Gabarito,"Trebuchet MS",sans-serif;fill:var(--cream)}
+</style>
+<div class="sky"><div class="in"><h1>Dart throw calculator</h1></div></div>
+<div id="bar"><div class="in"><div id="ang" aria-live="polite">–</div><p id="say"></p></div></div>
+<div class="sky"><div class="in pick">
+<button id="low">Flat throw</button><button id="high">High throw</button><button id="throw">Throw it</button></div>
+<svg id="scene" role="img" aria-label="Side view of the dart's flight path to the target"></svg></div>
+
+<style>
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-block:20px 8px}
+.facts b{display:block;font-size:clamp(22px,6vw,34px);line-height:1.1}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:36px 40px;padding-block:28px}
+fieldset{border:0;margin:0;padding:0}legend{font-size:24px;line-height:1.1;font-weight:700;padding:0;margin-bottom:12px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 112px;align-items:center;gap:2px 12px;margin-bottom:14px}
+.f small{display:block}.f input[type=number]{width:100%;height:46px;background:var(--field);border:2px solid var(--line);border-radius:8px;padding:0 10px;font-size:18px;font-weight:700}
+.f input[type=range]{grid-column:1/-1;width:100%;height:32px;accent-color:var(--hot);margin:0}
+.seg{display:grid;gap:8px;margin-bottom:16px}
+.seg button,#wind button{background:var(--field);border:2px solid var(--line);border-radius:8px;text-align:left;padding:8px 12px}
+.seg small{display:block}.two{grid-template-columns:1fr 1fr}
+.seg button[aria-pressed=true],#wind button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+#wind{display:grid;grid-template-columns:repeat(3,56px);gap:6px;margin:6px 0}
+#wind button{height:52px;padding:0;text-align:center}#wind svg{width:24px;height:24px;display:block;margin:auto}
+#wind span{display:grid;place-items:center;font-size:14px}
+details{margin-top:4px}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.go{background:var(--ink);color:var(--bg);border:0;border-radius:8px;padding:0 16px}
+[hidden]{display:none!important}
+</style>
+<style>
+#tilt{background:#17181a;color:#f7e7c4;padding-block:24px}
+#tilt h2+p{margin-top:8px;max-width:62ch}
+#tilt button{border:2px solid #f7e7c4;border-radius:8px;background:none;padding:4px 14px}
+#tilt #ton{background:#c8202f;border-color:#c8202f;color:#fff;margin-top:12px}
+#tilt :focus-visible{outline-color:#f7e7c4}
+#live{display:grid;grid-template-columns:64px minmax(0,1fr);gap:18px;align-items:center;margin-top:16px}
+#gauge{position:relative;height:180px;border:2px solid #f7e7c4;border-radius:32px;overflow:hidden}
+#gauge i{position:absolute;inset:45% 0;background:#0f7a45}
+#gauge b{position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px;border-radius:50%;background:#f7e7c4}
+#live.hit #gauge{background:#0f7a45}
+#now{font-size:clamp(48px,14vw,76px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+#cue{font-size:22px;font-weight:700;line-height:1.2}
+#cal{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+</style>
+<section id="tilt"><div class="in"><h2>Feel the angle with your phone</h2>
+<p>Hold the phone like the dart, with its top edge pointing at the target. Tilt it until the dot sits in the green, and remember how that feels. Then put the phone away and throw.</p>
+<button id="ton" type="button">Start tilt guide</button><p id="tmsg" role="status"></p>
+<div id="live" hidden><div id="gauge" aria-hidden="true"><i></i><b id="dot"></b></div>
+<div><div id="now">0.0°</div><p id="cue"></p><p id="side"></p></div></div>
+<div id="cal" hidden><button id="zero" type="button">Set level</button><button id="line" type="button">Set target direction</button></div>
+<p id="calmsg" hidden><small>Set level: lay the phone on a flat table first. Set target direction: point it straight at the target first. This is only needed for side wind.</small></p>
+</div></section>
+<main class="in">
+<div class="facts"><div><b id="t">–</b>in the air</div><div><b id="pk">–</b>highest point</div><div><b id="sp">–</b>speed on arrival</div></div>
+<form id="form">
+<fieldset><legend>Dart</legend>
+<div class="f"><label for="g">Weight, grams</label><input id="g" type="number" inputmode="decimal" min="1" step="any"></div>
+<div class="f"><label for="w">Barrel width, mm</label><input id="w" type="number" inputmode="decimal" min="1" step="any"></div>
+<p style="margin-bottom:8px">Flights (the fins at the back)</p>
+<div class="seg" id="shape">
+<button type="button" data-s="slim">Slim<small>Narrow, least drag</small></button>
+<button type="button" data-s="std">Standard<small>The usual full shape</small></button>
+<button type="button" data-s="big">Large or homemade<small>Big paper, card or feather fins</small></button></div>
+</fieldset>
+<fieldset><legend>Throw</legend>
+<div class="seg two" id="pre"><button type="button" data-p="board">Dartboard</button><button type="button" data-p="out">Outdoor, 20 m</button></div>
+<div class="f"><label for="d">Distance, metres</label><input id="d" type="number" inputmode="decimal" min="1" step="any"><input id="d2" type="range" min="1" max="40" step="0.5" aria-label="Distance slider"></div>
+<div class="f"><label for="v">Speed, m/s<small id="kmh"></small></label><input id="v" type="number" inputmode="decimal" min="1" step="any"><input id="v2" type="range" min="3" max="40" step="0.5" aria-label="Speed slider"></div>
+<details><summary>I don't know my speed</summary>
+<div class="f"><label for="far">Farthest you can throw this dart on flat ground, metres</label><input id="far" type="number" inputmode="decimal" min="2" step="any"></div>
+<button type="button" class="go" id="est">Estimate my speed</button> <small id="estmsg" role="status"></small></details>
+<div class="f" style="margin-top:14px"><label for="h0">Release height, metres</label><input id="h0" type="number" inputmode="decimal" min="0" step="any"></div>
+<div class="f"><label for="ht">Target height, metres<small>0 is the ground, bullseye is 1.73</small></label><input id="ht" type="number" step="any"></div>
+</fieldset>
+<fieldset><legend>Wind</legend>
+<div class="f"><label for="wk">Wind speed, km/h<small id="wms"></small></label><input id="wk" type="number" inputmode="decimal" min="0" step="any"><input id="wk2" type="range" min="0" max="60" step="1" aria-label="Wind slider"></div>
+<p>Which way is it blowing? The target is at the top.</p>
+<div id="wind"></div><p id="wsay"></p>
+</fieldset>
+</form></main>
+
+<style>
+.miss{background:#17181a;color:#f7e7c4;padding-block:32px}
+.miss .r{margin-top:16px}.miss .r p{display:flex;justify-content:space-between;gap:12px}.miss .r b{text-align:right}
+.miss i{display:block;height:14px;background:#e0384a;border-radius:3px;margin-top:4px;min-width:3px}
+.how{padding-block:32px 48px}.how p{max-width:66ch;margin-top:10px}
+</style>
+<section class="miss"><div class="in"><h2>What would make you miss</h2><div id="rows"></div></div></section>
+<section class="how"><div class="in"><h2>How it works</h2>
+<p>The page follows the dart in tiny time steps, with gravity, air drag and wind acting on it, then finds the angles that pass through the target. A heavier dart is slowed less, and bigger flights slow it more.</p>
+<p>It assumes the flights keep the dart in line with the airflow, and uses estimated drag values, so treat the answer as a good starting point and adjust after a few throws. Your speed matters most.</p>
+<p>Throw only when nobody is near the target or in front of you.</p>
+<p><button class="go" id="reset" type="button">Reset to example</button></p></div></section>
+
+<script>
+{
+const $=i=>document.getElementById(i),R=Math.PI/180;
+const board={d:2.37,v:14,h0:1.6,ht:1.73,wk:0,mode:'low'},outdoor={d:20,v:18,h0:1.6,ht:0,mode:'low'};
+const D0={shape:'std',g:22,w:7,far:'',dir:0,...board};
+let S={...D0};
+/* ---- physics ---- */
+/* drag area = barrel front + skin friction on the flights, in square metres */
+function drag(S){const w=S.w/1000,fins={slim:.35e-4,std:.5e-4,big:1.5e-4}[S.shape];
+  return .5*1.2*(.6*Math.PI*w*w/4+fins)/(S.g/1000)}
+/* x towards target, y up, z right. Stops at x=D, or when falling below H. */
+function fly(v,th,ph,k,wx,wz,D,H,rec){
+  let x=0,y=0,z=0,u=v*Math.cos(th)*Math.cos(ph),q=v*Math.sin(th),r=v*Math.cos(th)*Math.sin(ph),t=0,top=0;const h=.005;
+  for(let n=0;n<8000;n++){
+    if(rec)rec.push([x,y,z,t]);
+    let a=u-wx,b=r-wz,s=k*Math.hypot(a,q,b);
+    const um=u-s*a*h/2,qm=q-(9.81+s*q)*h/2,rm=r-s*b*h/2;
+    a=um-wx;b=rm-wz;s=k*Math.hypot(a,qm,b);
+    const X=x+um*h,Y=y+qm*h,Z=z+rm*h;
+    u-=s*a*h;q-=(9.81+s*qm)*h;r-=s*b*h;
+    if(X>=D){const f=(D-x)/(X-x);const e={hit:1,sp:Math.hypot(u,q,r),x:D,y:y+(Y-y)*f,z:z+(Z-z)*f,t:t+h*f,top};if(rec)rec.push([D,e.y,e.z,e.t]);return e}
+    if(Y<H&&qm<0){const f=y>H?(y-H)/(y-Y):0;return{hit:0,x:x+(X-x)*f,y:H,z:z+(Z-z)*f,t:t+h*f,top}}
+    x=X;y=Y;z=Z;t+=h;if(y>top)top=y}
+  return{hit:0,x,y,z,t,top}}
+function env(S){const W=S.wk/3.6,a=S.dir*R;return{k:drag(S),wx:W*Math.cos(a),wz:-W*Math.sin(a),h0:S.h0,plane:S.ht>.1,H:S.ht-S.h0,D:S.d,v:S.v}}
+function at(E,th,v=E.v){let ph=0,o;for(let i=0;i<5;i++){o=fly(v,th,ph,E.k,E.wx,E.wz,E.D,E.H);if(!o.hit)return{f:-1,ph};if(Math.abs(o.z)<.002)break;ph-=Math.atan2(o.z,E.D)}return{f:o.y-E.H,ph}}
+function solve(E,v=E.v,quick){
+  const st=quick?2:1;let first=null,last=null,best=-1,bt=0;
+  const test=d=>{const f=at(E,d*R,v).f;if(f>=0){if(first===null||d<first)first=d;if(last===null||d>last)last=d}};
+  for(let d=-85;d<=89;d+=st)test(d);
+  if(first===null){ /* fine scan near the best-reaching angle */
+    for(let d=-85;d<=89;d+=2){const o=fly(v,d*R,0,E.k,E.wx,E.wz,1e9,E.H);if(o.top>=E.H&&o.x>best){best=o.x;bt=d}}
+    for(let d=bt-2;d<=bt+2;d+=quick?.5:.1)test(d)}
+  if(first===null)return{max:Math.max(0,best)};
+  if(quick)return{low:1};
+  const root=(neg,pos)=>{for(let i=0;i<24;i++){const m=(neg+pos)/2;at(E,m*R,v).f>=0?pos=m:neg=m}return pos};
+  const low=root(first-1.1,first),high=root(Math.min(90,last+1.1),last);
+  return{low,high,pl:at(E,low*R,v).ph,phh:at(E,high*R,v).ph}}
+function need(E){if(solve(E,120,1).max!==undefined)return null;let a=E.v,b=120;for(let i=0;i<9;i++){const m=(a+b)/2;solve(E,m,1).low?b=m:a=m}return b}
+const landing=(E,th,ph,v=E.v)=>fly(v,th*R,ph,E.k,E.wx,E.wz,E.plane?E.D:1e9,E.plane?-E.h0:E.H);
+function speedFor(S,far){const k=drag(S);let a=1,b=80;const reach=v=>{let m=0;for(let d=15;d<=50;d+=2.5)m=Math.max(m,fly(v,d*R,0,k,0,0,1e9,-S.h0).x);return m};
+  if(reach(b)<far)return null;for(let i=0;i<14;i++){const m=(a+b)/2;reach(m)<far?a=m:b=m}return b}
+/* ---- words ---- */
+const len=m=>m<.1?(m*100).toFixed(1)+' cm':m<.995?Math.round(m*100)+' cm':m.toFixed(1)+' m';
+const names={0:'from behind you',45:'from behind, on your right',90:'from your right',135:'from the front, on your right',180:'in your face',225:'from the front, on your left',270:'from your left',315:'from behind, on your left'};
+const nums=['g','w','d','v','h0','ht','wk'];
+const ok=()=>nums.every(n=>typeof S[n]==='number'&&isFinite(S[n]))&&S.g>0&&S.w>0&&S.d>=.5&&S.d<=500&&S.v>0&&S.v<=120&&S.wk>=0&&S.wk<=200&&S.h0>=0&&Math.abs(S.ht)<=200&&S.h0<=200;
+let P=null,other=null,anim=0,sprite=null;
+function calc(){
+  cancelAnimationFrame(anim);
+  document.querySelectorAll('#shape button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===S.shape));
+  document.querySelectorAll('#wind button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.a===S.dir));
+  document.querySelectorAll('#pre button').forEach(b=>{const p=b.dataset.p==='board'?board:outdoor;b.setAttribute('aria-pressed',['d','h0','ht'].every(k=>S[k]===p[k]))});
+  $('low').setAttribute('aria-pressed',S.mode==='low');$('high').setAttribute('aria-pressed',S.mode==='high');
+  $('kmh').textContent=S.v>0?'= '+Math.round(S.v*3.6)+' km/h':'';$('wms').textContent=S.wk>=0?'= '+(S.wk/3.6).toFixed(1)+' m/s':'';
+  $('wsay').textContent=S.wk>0?'Wind '+names[S.dir]+'.':'No wind set.';
+  P=other=null;const blank=m=>{$('ang').textContent='–';$('say').textContent=m;$('t').textContent=$('pk').textContent=$('sp').textContent='–';$('rows').textContent='Set a throw that reaches the target to see this.';$('throw').disabled=true;draw()};
+  if(!ok())return blank('Fill in every box with a sensible number to get your angle.');
+  const E=env(S),s=solve(E);
+  if(s.max!==undefined){const n=need(E);return blank('Too far. '+(s.max>0?'At this speed the dart gets about '+len(s.max)+'. ':'')+(n?'You need about '+n.toFixed(1)+' m/s ('+Math.round(n*3.6)+' km/h).':'No realistic throw reaches it.'))}
+  $('throw').disabled=false;
+  const lob=s.high<80;$('low').hidden=$('high').hidden=!lob;const hi=lob&&S.mode==='high',th=hi?s.high:s.low,ph=hi?s.phh:s.pl;
+  P=[];const o=fly(E.v,th*R,ph,E.k,E.wx,E.wz,E.D,E.H,P);other=[];fly(E.v,(hi?s.low:s.high)*R,hi?s.pl:s.phh,E.k,E.wx,E.wz,E.D,E.H,other);P.th=th;P.ph=ph;
+  $('ang').textContent=(Math.abs(th)<20?th.toFixed(1):Math.round(th)).toString().replace('-','−')+'°';
+  const side=E.D*Math.tan(ph);
+  const up=E.D*Math.tan(th*R)-E.H;
+  $('say').textContent='Point the dart '+(up>99?'very high above':len(Math.max(0,up))+' above')+' the target'+(Math.abs(side)<.003?'.':', and '+len(Math.abs(side))+' to the '+(side>0?'right':'left')+'.');
+  $('t').textContent=o.t.toFixed(2)+' s';$('pk').textContent=(o.top+S.h0).toFixed(2)+' m';
+  $('sp').textContent=(o.sp*3.6).toFixed(0)+' km/h';
+  const miss=q=>{if(E.plane&&!q.hit)return{m:null,t:'Drops before the target'};const a=E.plane?q.y-E.H:q.x-E.D,b=q.z,p=[],n=E.plane?[' low',' high']:[' short',' long'];
+    if(Math.abs(a)>=.003)p.push(len(Math.abs(a))+n[+(a>0)]);if(Math.abs(b)>=.003)p.push(len(Math.abs(b))+(b>0?' right':' left'));return{m:Math.hypot(a,b),t:p.join(', ')||'Almost nothing'}};
+  const rows=[['Throwing 1 m/s slower',miss(landing(E,th,ph,Math.max(.5,E.v-1)))],['Releasing 1° too low',miss(landing(E,th-1,ph))],['Releasing 1° too high',miss(landing(E,th+1,ph))]];
+  if(S.wk>0){const c=solve({...E,wx:0,wz:0});if(c.max===undefined)rows.push(['Ignoring the wind',miss(landing(E,hi?c.high:c.low,0))])}
+  const c=solve({...E,k:0});if(c.max===undefined)rows.push([S.wk>0?'Ignoring wind and drag':'Ignoring air drag',miss(landing(E,hi?c.high:c.low,0))]);
+  const mx=Math.max(.01,...rows.map(r=>r[1].m||0));
+  $('rows').innerHTML=rows.map(r=>`<div class="r"><p><span>${r[0]}</span><b>${r[1].t}</b></p><i style="width:${r[1].m===null?100:r[1].m/mx*100}%"></i></div>`).join('');
+  draw()}
+/* ---- picture ---- */
+let sx,sy;
+function draw(){
+  const el=$('scene'),W=el.clientWidth,H=el.clientHeight;if(!W)return;
+  const good=ok(),D=good?S.d:2.37,h0=good?S.h0:1.6,ht=good?S.ht:1.73,lo=Math.min(0,ht),padL=Math.min(150,W*.25),padR=Math.min(90,W*.14);
+  const top=Math.max(h0,ht+.25,P?h0+Math.max(...P.map(p=>p[1])):2)-lo,base=H*.86;
+  const s=Math.min((W-padL-padR)/D,(base-24)/top),x0=padL+(W-padL-padR-D*s)/2;
+  sx=x=>x0+x*s;sy=y=>base-(y-lo)*s;
+  const g=sy(0),tx=sx(D),ty=sy(ht),tg=ht<0?ty:g,ax=sx(0),ay=sy(h0),flat=ht<=.1;
+  const path=p=>p.filter((_,i)=>i%2===0||i===p.length-1).map((p,i)=>(i?'L':'M')+sx(p[0]).toFixed(1)+' '+sy(p[1]+h0).toFixed(1)).join('');
+  const mid=(ax+tx)/2;let o=`<path d="M0 ${g}H${ht<0?mid-8:W}${ht<0?`L${mid+8} ${tg}H${W}`:''}V${H}H0Z" fill="#083826"/>`;
+  if(good&&S.wk>0){const c=Math.cos(S.dir*R),l=20+Math.min(50,S.wk);if(Math.abs(c)>.3)[[.55,.08],[.72,.16],[.42,.2]].forEach(p=>{const X=W*p[0],Y=H*p[1],e=c>0?l:-l,b=c>0?-7:7;o+=`<path d="M${X-e/2} ${Y}h${e}m${b} -5l${-b} 5l${b} 5" fill="none" stroke="var(--cream)" stroke-width="2" opacity=".6"/>`})}
+  /* board: rings seen at an angle, or flat on the ground */
+  const br=Math.max(15,.225*s),a1=flat?1:.34,b1=flat?.3:1;
+  if(!flat)o+=`<path d="M${tx+4} ${g}V${ty}" stroke="#083826" stroke-width="7"/>`;
+  o+=[[1,'#17181a'],[.77,'#c8202f'],[.71,'#f7e7c4'],[.46,'#17181a'],[.41,'#f7e7c4'],[.12,'#0f7a45'],[.07,'#c8202f']].map(([k,c])=>`<ellipse cx="${tx}" cy="${ty}" rx="${br*k*a1}" ry="${br*k*b1}" fill="${c}"/>`).join('');
+  const u=Math.max(1,Math.min((g-ay)/40,(ax-4)/24)),px=ax-15*u;
+  o+=`<path d="M${px-7*u} ${g-2*u}L${px} ${g-19*u}L${px+7*u} ${g-2*u}M${px} ${g-19*u}V${g-34*u}L${px+9*u} ${g-31*u}L${ax-2} ${ay}" stroke="#17181a" stroke-width="${4.5*u}" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="${px+u}" cy="${g-44*u}" r="${5.5*u}" fill="#17181a"/>`;
+  if(P){const r=Math.min(74,D*s*.4),a=P.th*R;
+    if(!$('high').hidden)o+=`<path d="${path(other)}" fill="none" stroke="var(--cream)" stroke-width="2" stroke-dasharray="3 7" opacity=".6"/>`;
+    o+=`<path d="M${ax} ${ay}h${r+8}M${ax} ${ay}l${(r+8)*Math.cos(a)} ${-(r+8)*Math.sin(a)}M${ax+r} ${ay}A${r} ${r} 0 0 ${a>0?0:1} ${ax+r*Math.cos(a)} ${ay-r*Math.sin(a)}" fill="none" stroke="var(--cream)" stroke-width="1.5"/><path d="${path(P)}" fill="none" stroke="#ffd257" stroke-width="4" stroke-linecap="round"/>`}
+  o+=`<text x="${mid}" y="${Math.min(H-8,Math.max(g,tg)+24)}" text-anchor="middle">${good?+S.d.toFixed(2)+' m':''}</text>`;
+  const z=Math.max(1,Math.min(1.7,.16*s/26));
+  o+=`<g id="dart"><g transform="scale(${z})"><path d="M0 0H-8" stroke="#fff" stroke-width="1.5"/><path d="M-7 0H-17" stroke="#d9dde0" stroke-width="4" stroke-linecap="round"/><path d="M-17 0H-28" stroke="#17181a" stroke-width="2"/><path d="M-20 0l-4 -6h-7l2 6l-2 6h7z" fill="#e0384a" stroke="#f7e7c4"/></g></g>`;
+  el.innerHTML=o;sprite=$('dart');if(P)place(0);else sprite.setAttribute('transform',`translate(${ax+14} ${ay})`)}
+function place(i){const p=P[i],q=P[Math.min(P.length-1,i+1)],b=P[Math.max(0,i-1)],X=sx(p[0]),Y=sy(p[1]+S.h0);
+  sprite.setAttribute('transform',`translate(${X} ${Y}) rotate(${-Math.atan2(q[1]-b[1],q[0]-b[0])/R})`)}
+$('throw').onclick=()=>{if(!P)return;cancelAnimationFrame(anim);$('scene').scrollIntoView({block:'nearest'});if(matchMedia('(prefers-reduced-motion:reduce)').matches)return place(P.length-1);
+  const t0=performance.now(),T=Math.max(900,P[P.length-1][3]*1000),go=n=>{const i=Math.min(P.length-1,Math.max(0,Math.floor((n-t0)/T*P.length)));place(i);if(i<P.length-1)anim=requestAnimationFrame(go)};anim=requestAnimationFrame(go)};
+/* ---- controls ---- */
+$('wind').innerHTML=[315,0,45,270,null,90,225,180,135].map((_,i)=>{const a=[135,180,225,90,null,270,45,0,315][i];return a===null?'<span>You</span>':`<button type="button" data-a="${a}" aria-label="Wind ${names[a]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(${-a} 12 12)" d="M12 21V4M5 11l7-7l7 7"/></svg></button>`}).join('');
+const KEY='dart-throw-1',save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const show=()=>{[...nums,'far'].forEach(n=>$(n).value=S[n]??'');['d','v','wk'].forEach(n=>$(n+'2').value=S[n]??0)};
+let due=0;const run=()=>{save();if(!due)due=requestAnimationFrame(()=>{due=0;calc()})};
+[...nums,'far'].forEach(n=>$(n).addEventListener('input',e=>{const x=e.target.value;S[n]=x===''?null:+x;if($(n+'2'))$(n+'2').value=S[n]??0;run()}));
+['d','v','wk'].forEach(n=>$(n+'2').addEventListener('input',e=>{S[n]=+e.target.value;$(n).value=S[n];run()}));
+$('shape').onclick=e=>{const b=e.target.closest('button');if(b){S.shape=b.dataset.s;run()}};
+$('pre').onclick=e=>{const b=e.target.closest('button');if(b){Object.assign(S,b.dataset.p==='board'?board:outdoor);show();run()}};
+$('wind').onclick=e=>{const b=e.target.closest('button');if(b){S.dir=+b.dataset.a;run()}};
+$('low').onclick=()=>{S.mode='low';run()};$('high').onclick=()=>{S.mode='high';run()};
+$('form').onsubmit=e=>e.preventDefault();
+$('est').onclick=()=>{const f=S.far;if(!(f>0)||!(S.g>0)||!(S.w>0)||!(S.h0>=0)){$('estmsg').textContent='Enter the distance, and the dart and release height boxes.';return}
+  const v=speedFor(S,f);if(!v){$('estmsg').textContent='That is farther than this dart could be thrown.';return}S.v=+v.toFixed(1);$('estmsg').textContent='Speed set to '+S.v+' m/s.';show();run()};
+$('reset').onclick=()=>{S={...D0};show();run();scrollTo(0,0)};
+const start=d=>{let o=d&&d.shape?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
+  if(o&&typeof o==='object'){for(const n of[...nums,'far'])if(n in o&&(o[n]===null||typeof o[n]==='number'))S[n]=o[n];if(['slim','std','big'].includes(o.shape))S.shape=o.shape;if(o.dir in names)S.dir=+o.dir;if(o.mode==='high')S.mode='high'}
+  show();calc()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
+start(null);if(hot?.ready)hot.ready(d=>{if(d&&d.shape)start(d)});
+/* ---- tilt guide: elevation and heading of the phone's long edge ---- */
+{
+let on=false,got=false,el=null,raw=0,hd=0,zero=0,h0=null,inside=false,perm=null,allowed=false,timer=0;
+try{zero=+localStorage.getItem('dart-tilt-zero')||0}catch{}
+const wrap=a=>((a+540)%360+360)%360-180;
+const motion=async()=>{try{perm=await window.claude?.use?.('permissions');if(perm)allowed=await perm.state('motion')==='granted'}catch{}};motion();
+const read=e=>{if(!on||e.beta===null||e.beta===undefined)return;
+  const b=e.beta*R,a=(e.alpha||0)*R,up=Math.asin(Math.max(-1,Math.min(1,Math.sin(b))))/R,c=Math.cos(b),hh=Math.atan2(-Math.sin(a)*c,Math.cos(a)*c)/R;
+  if(!got){got=true;clearTimeout(timer);raw=up;hd=hh;$('tmsg').textContent='';for(const i of['live','cal','calmsg'])$(i).hidden=false}
+  raw+=(up-raw)*.25;hd=wrap(hd+wrap(hh-hd)*.25);el=raw-zero;paint()};
+function paint(){
+  $('now').textContent=el.toFixed(1).replace('-','−')+'°';
+  if(!P){$('cue').textContent='Set a throw that reaches the target.';$('side').textContent='';$('live').className='';return}
+  const d=el-P.th,ok=Math.abs(d)<=1,tol=ok?'Hold it there':(d<0?'Raise ':'Lower ')+Math.abs(d).toFixed(0)+'°';
+  $('cue').textContent=tol;$('dot').style.top=50-Math.max(-42,Math.min(42,d*4.2))+'%';$('live').className=ok?'hit':'';
+  if(ok&&!inside)try{navigator.vibrate?.(40)}catch{}inside=ok;
+  if(h0===null||Math.abs(el)>75)$('side').textContent='Target '+P.th.toFixed(1)+'°';
+  else{const s=wrap(hd-h0)-P.ph/R;$('side').textContent='Target '+P.th.toFixed(1)+'°. '+(Math.abs(s)<=1?'Direction is right.':'Turn '+Math.abs(s).toFixed(0)+'° '+(s>0?'left.':'right.'))}}
+const stop=m=>{on=false;clearTimeout(timer);removeEventListener('deviceorientation',read);for(const i of['live','cal','calmsg'])$(i).hidden=true;$('ton').textContent='Start tilt guide';$('tmsg').textContent=m||''};
+const none='No tilt signal here. Open this page in your phone\'s own browser, such as Chrome or Safari. The Claude app and most computers don\'t give pages tilt data.';
+$('ton').onclick=async()=>{if(on)return stop();
+  on=true;got=false;h0=null;$('ton').textContent='Stop tilt guide';$('tmsg').textContent='Waiting for the sensor…';
+  try{if(perm&&!allowed){const q=await perm.request(['motion']);allowed=true;void q}
+    const O=window.DeviceOrientationEvent;if(!O)return stop(none);
+    if(O.requestPermission&&await O.requestPermission()!=='granted')return stop('Motion access was not allowed. Allow it in your browser settings to use the guide.');
+  }catch{return stop(none)}
+  if(!on)return;addEventListener('deviceorientation',read);timer=setTimeout(()=>{if(!got)stop(none)},2000)};
+$('zero').onclick=()=>{if(Math.abs(raw)>10){$('tmsg').textContent='Lay the phone flat first, then tap Set level.';return}zero=raw;try{localStorage.setItem('dart-tilt-zero',zero)}catch{}$('tmsg').textContent='Level set.'};
+$('line').onclick=()=>{h0=hd;$('tmsg').textContent='Target direction set.'};
+}
+const ro=new ResizeObserver(()=>{cancelAnimationFrame(anim);draw()});ro.observe($('scene'));
+}
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>

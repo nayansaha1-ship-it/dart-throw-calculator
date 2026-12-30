@@ -1,0 +1,15 @@
+{
+  "name": "Dart throw calculator",
+  "short_name": "Dart throw",
+  "description": "Works out the angle to throw a dart at, with drag and wind.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d5238",
+  "theme_color": "#0d5238",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
