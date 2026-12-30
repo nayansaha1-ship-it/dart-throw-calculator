@@ -23,6 +23,10 @@ Then go to http://localhost:8000. Opening `index.html` directly also works, but 
 
 To host it on GitHub Pages: Settings > Pages > Deploy from a branch > `main`, folder `/ (root)`. On a free GitHub plan the repository has to be public for this.
 
+## Standalone device
+
+The [`stick`](stick/) folder has a version that runs by itself on an M5StickC Plus2, with its own gyro and screen. No phone needed.
+
 ## How the calculation works
 
 The flight is simulated in 0.005 second steps with gravity (9.81 m/s²) and drag:
